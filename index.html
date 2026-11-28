@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ხინკლის კურსის კონვერტორი</title>
+  <meta name="description" content="გადაიყვანე ლარი ხინკლებში">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ხინკლის კურსი">
+  <meta property="og:description" content="გადაიყვანე ლარი ხინკლებში">
+  <meta property="og:image" content="./og-image.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ხინკლის კურსი">
+  <meta name="twitter:description" content="გადაიყვანე ლარი ხინკლებში">
+  <meta name="twitter:image" content="./og-image.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f1e8;
+      --card: #fffdf8;
+      --text: #2b2118;
+      --muted: #6f6254;
+      --accent: #b85c38;
+      --accent-dark: #8f4428;
+      --border: #e2d6c6;
+      --result-bg: #fff4ea;
+    }
+
+    * { box-sizing: border-box; }
+    button, input, select { font-family: inherit; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Noto Sans Georgian", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, #fffaf2 0%, transparent 55%),
+        linear-gradient(180deg, #efe4d2 0%, var(--bg) 100%);
+    }
+
+    .bg-khinkali {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .khinkali {
+      position: absolute;
+      width: clamp(56px, 7vw, 88px);
+      opacity: 0.22;
+      filter: drop-shadow(0 8px 18px rgba(73, 47, 24, 0.08));
+      animation: floatKhinkali 14s ease-in-out infinite;
+      user-select: none;
+    }
+
+    .khinkali svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .khinkali.k1 { top: 8%; left: 6%; width: 84px; animation-duration: 15s; }
+    .khinkali.k2 { top: 18%; right: 10%; width: 72px; animation-duration: 18s; animation-delay: -3s; }
+    .khinkali.k3 { top: 42%; left: 12%; width: 60px; animation-duration: 16s; animation-delay: -7s; }
+    .khinkali.k4 { top: 68%; right: 8%; width: 88px; animation-duration: 20s; animation-delay: -5s; }
+    .khinkali.k5 { bottom: 10%; left: 18%; width: 76px; animation-duration: 17s; animation-delay: -9s; }
+    .khinkali.k6 { top: 55%; right: 22%; width: 56px; animation-duration: 14s; animation-delay: -2s; }
+    .khinkali.k7 { top: 6%; left: 45%; width: 62px; animation-duration: 19s; animation-delay: -11s; }
+    .khinkali.k8 { bottom: 16%; right: 30%; width: 68px; animation-duration: 21s; animation-delay: -6s; }
+
+    @keyframes floatKhinkali {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1.12, 0.88); }
+      25% { transform: translateY(-14px) rotate(-6deg) scale(1.15, 0.9); }
+      50% { transform: translateY(8px) rotate(5deg) scale(1.1, 0.86); }
+      75% { transform: translateY(-10px) rotate(-3deg) scale(1.14, 0.89); }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 560px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 18px 50px rgba(73, 47, 24, 0.08);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .card.ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1 {
+      margin: 0 0 32px;
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0 0 28px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr 260px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #8b7d6f;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(184, 92, 56, 0.12);
+    }
+
+    .result {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--result-bg);
+      border: 1px solid #f0d8c8;
+      max-height: 300px;
+      opacity: 1;
+      transform: translateY(0);
+      overflow: hidden;
+      transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.35s ease, margin-top 0.35s ease, padding 0.35s ease, border-color 0.35s ease;
+    }
+
+    .result.is-hidden {
+      opacity: 0;
+      transform: translateY(8px);
+      max-height: 0;
+      margin-top: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-color: transparent;
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-value {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 700;
+      color: var(--accent-dark);
+      word-break: break-word;
+    }
+
+    .details {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      min-height: 1.5em;
+    }
+
+    .status {
+      margin-top: 18px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .status.error {
+      color: #9b2c2c;
+    }
+
+    .combo {
+      position: relative;
+    }
+
+    .combo-trigger {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .combo-trigger:focus,
+    .combo-search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(184, 92, 56, 0.12);
+      outline: none;
+    }
+
+    .combo-trigger-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .combo-arrow {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .combo-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 14px 30px rgba(43, 33, 24, 0.12);
+      padding: 10px;
+      z-index: 20;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+      transform-origin: top;
+    }
+
+    .combo-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0s;
+    }
+
+    .combo-search {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .combo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .combo-option {
+      width: 100%;
+      padding: 10px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.95rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .combo-option:hover,
+    .combo-option.active {
+      background: #fff1e8;
+    }
+
+    .combo-option.selected {
+      font-weight: 600;
+      color: var(--accent-dark);
+    }
+
+    .combo-empty {
+      padding: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 520px) {
+      .card { padding: 24px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-khinkali" aria-hidden="true">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="khBody" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#f7ecd3"/>
+          <stop offset="65%" stop-color="#e7d0a5"/>
+          <stop offset="100%" stop-color="#d8bc88"/>
+        </radialGradient>
+        <radialGradient id="khKnot" cx="40%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#e8cfa3"/>
+          <stop offset="100%" stop-color="#caa56b"/>
+        </radialGradient>
+        <symbol id="khinkali-icon" viewBox="0 0 200 220">
+          <!-- body shadow -->
+          <ellipse cx="100" cy="196" rx="42" ry="8" fill="rgba(120,80,30,0.07)"/>
+          <!-- main body -->
+          <path d="M100 188 C62 188 40 160 40 128 C40 94 56 72 76 58 C80 52 85 48 90 46 C92 41 95 36 100 36 C105 36 108 41 110 46 C115 48 120 52 124 58 C144 72 160 94 160 128 C160 160 138 188 100 188 Z" fill="url(#khBody)" stroke="#b07f45" stroke-width="3.2"/>
+          <!-- pleats -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M92 53 C78 71 64 91 60 116 C56 140 68 162 100 172" stroke="#be955a" stroke-width="2.8"/>
+            <path d="M108 53 C122 71 136 91 140 116 C144 140 132 162 100 172" stroke="#be955a" stroke-width="2.8"/>
+            <path d="M86 55 C72 73 56 95 53 119 C50 141 63 164 100 175" stroke="#cca96f" stroke-width="2.3"/>
+            <path d="M114 55 C128 73 144 95 147 119 C150 141 137 164 100 175" stroke="#cca96f" stroke-width="2.3"/>
+            <path d="M96 54 C88 73 80 93 78 117 C76 139 84 159 100 171" stroke="#d7b982" stroke-width="2.1"/>
+            <path d="M104 54 C112 73 120 93 122 117 C124 139 116 159 100 171" stroke="#d7b982" stroke-width="2.1"/>
+            <path d="M100 54 C100 80 100 132 100 171" stroke="#e2ca99" stroke-width="1.9"/>
+          </g>
+          <!-- gather ring -->
+          <path d="M74 58 C80 51 89 48 100 48 C111 48 120 51 126 58 C120 63 111 66 100 66 C89 66 80 63 74 58 Z" fill="#e8d3a7" stroke="#b07f45" stroke-width="2.4"/>
+          <!-- knot -->
+          <path d="M82 48 C77 42 76 34 80 27 C83 22 89 20 94 23 C97 17 103 17 106 23 C111 20 117 22 120 27 C124 34 123 42 118 48 C114 52 109 54 105 53 C103 56 101 57 100 57 C99 57 97 56 95 53 C91 54 86 52 82 48 Z" fill="url(#khKnot)" stroke="#946a34" stroke-width="3.1" stroke-linejoin="round"/>
+          <path d="M90 25 C92 31 92 37 91 43" fill="none" stroke="#946a34" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M100 23 C100 30 100 37 100 43" fill="none" stroke="#946a34" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M110 25 C108 31 108 37 109 43" fill="none" stroke="#946a34" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M86 32 C91 35 95 36 100 36 C105 36 109 35 114 32" fill="none" stroke="#b4874d" stroke-width="2" stroke-linecap="round"/>
+          <!-- highlight -->
+          <path d="M58 98 C63 82 72 70 84 62" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4" stroke-linecap="round"/>
+        </symbol>
+      </defs>
+    </svg>
+    <span class="khinkali k1"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k2"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k3"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k4"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k5"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k6"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k7"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+    <span class="khinkali k8"><svg viewBox="0 0 200 220"><use href="#khinkali-icon"/></svg></span>
+  </div>
+  <main class="card" id="app">
+    <h1>ხინკლის კურსი</h1>
+
+    <div class="grid">
+      <div>
+        <label for="amount">თანხა</label>
+        <input id="amount" type="number" min="0" step="any" inputmode="decimal">
+      </div>
+      <div>
+        <label id="currencyLabel">ვალუტა</label>
+        <div class="combo" id="currencyCombo">
+          <button type="button" class="combo-trigger" id="currencyTrigger" aria-labelledby="currencyLabel currencyTriggerText" aria-haspopup="listbox" aria-expanded="false">
+            <span id="currencyTriggerText" class="combo-trigger-text">GEL (₾) — ლარი</span>
+            <span class="combo-arrow" aria-hidden="true">▾</span>
+          </button>
+          <div class="combo-panel" id="currencyPanel">
+            <input id="currencySearch" class="combo-search" type="text" placeholder="ძებნა ვალუტის..." autocomplete="off" aria-label="ვალუტის ძებნა">
+            <ul class="combo-list" id="currencyList" role="listbox" aria-labelledby="currencyLabel"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result is-hidden" aria-live="polite">
+      <div id="resultValue" class="result-value"></div>
+      <div id="durationDetails" class="details"></div>
+    </div>
+
+    <div id="status" class="status" hidden></div>
+  </main>
+
+  <script>
+    const RATE_FILE = './khinkali-rate.json';
+    const NBG_API = 'https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/';
+
+    const amountInput = document.getElementById('amount');
+    const currencyCombo = document.getElementById('currencyCombo');
+    const currencyTrigger = document.getElementById('currencyTrigger');
+    const currencyTriggerText = document.getElementById('currencyTriggerText');
+    const currencyPanel = document.getElementById('currencyPanel');
+    const currencySearch = document.getElementById('currencySearch');
+    const currencyList = document.getElementById('currencyList');
+    const resultBox = document.querySelector('.result');
+    const resultValue = document.getElementById('resultValue');
+    const durationDetails = document.getElementById('durationDetails');
+    const statusEl = document.getElementById('status');
+
+    let khinkaliPriceGEL = null;
+    let currencyRates = { GEL: 1 }; // GEL per 1 unit of currency
+    let allCurrencies = [];
+    let selectedCurrency = 'GEL';
+
+    function formatNumber(value, maxFractionDigits = 2) {
+      return new Intl.NumberFormat('ka-GE', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxFractionDigits
+      }).format(value);
+    }
+
+    function formatDuration(totalDays) {
+      let remaining = Math.max(0, Number(totalDays) || 0);
+      const years = Math.floor(remaining / 365);
+      remaining -= years * 365;
+      const months = Math.floor(remaining / 30);
+      remaining -= months * 30;
+      const weeks = Math.floor(remaining / 7);
+      remaining -= weeks * 7;
+      const days = Math.round(remaining * 100) / 100;
+
+      const parts = [];
+      if (years) parts.push(`${formatNumber(years, 0)} წელი`);
+      if (months) parts.push(`${formatNumber(months, 0)} თვე`);
+      if (weeks) parts.push(`${formatNumber(weeks, 0)} კვირა`);
+      if (days) parts.push(`${formatNumber(days, 2)} დღე`);
+      if (!parts.length) return '0 დღე';
+      if (parts.length === 1) return parts[0];
+      return `${parts.slice(0, -1).join(', ')} და ${parts[parts.length - 1]}`;
+    }
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle('error', isError);
+      statusEl.hidden = !message;
+    }
+
+    const CURRENCY_SYMBOLS = {
+      GEL: '₾', USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: '¥', CHF: 'CHF',
+      AUD: 'A$', CAD: 'C$', NZD: 'NZ$', SEK: 'kr', NOK: 'kr', DKK: 'kr',
+      PLN: 'zł', CZK: 'Kč', HUF: 'Ft', RON: 'lei', BGN: 'лв', TRY: '₺',
+      ILS: '₪', AED: 'د.إ', SAR: '﷼', QAR: '﷼', KWD: 'د.ك', INR: '₹',
+      KRW: '₩', HKD: 'HK$', SGD: 'S$', ZAR: 'R', BRL: 'R$', MXN: '$',
+      RUB: '₽', UAH: '₴', KZT: '₸', AZN: '₼', AMD: '֏', BYN: 'Br',
+      MDL: 'L', UZS: "so'm", KGS: 'сом', TJS: 'SM', TMT: 'm', IRR: '﷼',
+      EGP: 'E£', ISK: 'kr', RSD: 'din', MYR: 'RM', THB: '฿', IDR: 'Rp',
+      PHP: '₱', VND: '₫', PKR: '₨', BDT: '৳', LKR: 'Rs', NPR: 'Rs',
+      GEL_SYMBOL: '₾'
+    };
+
+    function getCurrencySymbol(code) {
+      return CURRENCY_SYMBOLS[code] || code;
+    }
+
+    function getCurrencyLabel(code) {
+      if (code === 'GEL') return 'GEL (₾) — ლარი';
+      const item = allCurrencies.find((c) => c.code === code);
+      const symbol = getCurrencySymbol(code);
+      return item ? `${item.code} (${symbol}) — ${item.name}` : `${code} (${symbol})`;
+    }
+
+    function getOrderedCurrencyCodes() {
+      const codes = ['GEL'];
+      const pinned = ['USD', 'EUR'];
+      for (const code of pinned) {
+        if (currencyRates[code]) codes.push(code);
+      }
+      for (const item of allCurrencies) {
+        if (!pinned.includes(item.code)) codes.push(item.code);
+      }
+      return codes;
+    }
+
+    function updateTrigger() {
+      currencyTriggerText.textContent = getCurrencyLabel(selectedCurrency);
+    }
+
+    function isComboOpen() {
+      return currencyPanel.classList.contains('open');
+    }
+
+    function openCombo() {
+      currencyPanel.classList.add('open');
+      currencyTrigger.setAttribute('aria-expanded', 'true');
+      currencySearch.value = '';
+      renderCurrencyOptions('');
+      currencySearch.focus();
+    }
+
+    function closeCombo() {
+      if (!isComboOpen()) return;
+      currencyPanel.classList.remove('open');
+      currencyTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function selectCurrency(code) {
+      if (!currencyRates[code]) return;
+      selectedCurrency = code;
+      updateTrigger();
+      closeCombo();
+      currencyTrigger.focus();
+      convert();
+    }
+
+    function renderCurrencyOptions(filterText = '') {
+      const query = filterText.trim().toLowerCase();
+      const pinned = ['USD', 'EUR'];
+
+      const matches = allCurrencies.filter((item) => {
+        if (!query) return true;
+        const haystack = `${item.code} ${item.name}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      currencyList.innerHTML = '';
+
+      const addOption = (code, label) => {
+        const li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', String(code === selectedCurrency));
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'combo-option' + (code === selectedCurrency ? ' selected' : '');
+        button.textContent = label;
+        button.addEventListener('click', () => selectCurrency(code));
+        li.appendChild(button);
+        currencyList.appendChild(li);
+      };
+
+      addOption('GEL', 'GEL (₾) — ლარი');
+
+      for (const code of pinned) {
+        const item = matches.find((c) => c.code === code);
+        if (item) addOption(item.code, `${item.code} (${getCurrencySymbol(item.code)}) — ${item.name}`);
+      }
+
+      for (const item of matches) {
+        if (pinned.includes(item.code)) continue;
+        addOption(item.code, `${item.code} (${getCurrencySymbol(item.code)}) — ${item.name}`);
+      }
+
+      if (matches.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'combo-empty';
+        empty.textContent = 'ვალუტა ვერ მოიძებნა';
+        currencyList.appendChild(empty);
+      }
+    }
+
+    function populateCurrencies(currencies) {
+      currencyRates = { GEL: 1 };
+      allCurrencies = [];
+
+      for (const item of currencies) {
+        if (!item || !item.code || item.code === 'GEL') continue;
+        const ratePerUnit = Number(item.rate) / Number(item.quantity);
+        if (!Number.isFinite(ratePerUnit) || ratePerUnit <= 0) continue;
+
+        currencyRates[item.code] = ratePerUnit;
+        allCurrencies.push({ code: item.code, name: item.name || item.code });
+      }
+
+      allCurrencies.sort((a, b) => a.code.localeCompare(b.code));
+      renderCurrencyOptions(currencySearch.value);
+    }
+
+    function convert() {
+      const rawAmount = amountInput.value.trim();
+      const amount = Number(rawAmount);
+      const currency = selectedCurrency;
+      const exchangeRate = currencyRates[currency];
+
+      if (!Number.isFinite(khinkaliPriceGEL) || khinkaliPriceGEL <= 0) {
+        resultBox.classList.add('is-hidden');
+        return;
+      }
+
+      if (rawAmount === '' || !Number.isFinite(amount) || amount < 0) {
+        resultBox.classList.add('is-hidden');
+        return;
+      }
+
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+        resultBox.classList.add('is-hidden');
+        return;
+      }
+
+      const amountInGEL = amount * exchangeRate;
+      const khinkaliCount = Math.floor(amountInGEL / khinkaliPriceGEL);
+
+      resultValue.textContent = `${formatNumber(khinkaliCount, 0)} ხინკალი`;
+      resultBox.classList.remove('is-hidden');
+
+      const daysSupply = khinkaliCount / 20;
+      durationDetails.textContent = `დღეში 20 გეყოფა: ${formatDuration(daysSupply)}`;
+    }
+
+    async function loadKhinkaliRate() {
+      const response = await fetch(RATE_FILE, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`khinkali-rate.json ჩატვირთვა ვერ მოხერხდა (HTTP ${response.status})`);
+      }
+      const data = await response.json();
+      const price = Number(data.khinkaliPriceGEL);
+      if (!Number.isFinite(price) || price <= 0) {
+        throw new Error('khinkali-rate.json-ში khinkaliPriceGEL არასწორია');
+      }
+      khinkaliPriceGEL = price;
+    }
+
+    async function loadNbgRates() {
+      const response = await fetch(NBG_API, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`NBG API ჩატვირთვა ვერ მოხერხდა (HTTP ${response.status})`);
+      }
+      const data = await response.json();
+      const currencies = Array.isArray(data) && data[0] && Array.isArray(data[0].currencies)
+        ? data[0].currencies
+        : [];
+      if (!currencies.length) {
+        throw new Error('NBG API-დან ვალუტების სია ცარიელია');
+      }
+      populateCurrencies(currencies);
+      return data[0].date || null;
+    }
+
+    async function init() {
+      const app = document.getElementById('app');
+      try {
+        await loadKhinkaliRate();
+      } catch (error) {
+        console.error(error);
+        setStatus(error.message + '. გაუშვით ლოკალური სერვერი, რომ khinkali-rate.json წაიკითხოს.', true);
+        app.classList.add('ready');
+        amountInput.focus();
+        convert();
+        return;
+      }
+
+      try {
+        await loadNbgRates();
+        setStatus('');
+      } catch (error) {
+        console.error(error);
+        setStatus(`NBG API-დან ვალუტების წამოღება ვერ მოხერხდა: ${error.message}`, true);
+      }
+
+      app.classList.add('ready');
+      amountInput.focus();
+      convert();
+    }
+
+    amountInput.addEventListener('input', convert);
+    currencySearch.addEventListener('input', () => {
+      renderCurrencyOptions(currencySearch.value);
+    });
+    currencyTrigger.addEventListener('click', () => {
+      if (isComboOpen()) closeCombo();
+      else openCombo();
+    });
+    currencyCombo.addEventListener('wheel', (event) => {
+      if (isComboOpen()) return;
+      event.preventDefault();
+      const codes = getOrderedCurrencyCodes();
+      const currentIndex = codes.indexOf(selectedCurrency);
+      if (currentIndex === -1 || codes.length === 0) return;
+      const direction = event.deltaY > 0 ? 1 : -1;
+      const nextIndex = Math.min(codes.length - 1, Math.max(0, currentIndex + direction));
+      if (nextIndex !== currentIndex) selectCurrency(codes[nextIndex]);
+    }, { passive: false });
+    document.addEventListener('click', (event) => {
+      if (!currencyCombo.contains(event.target)) closeCombo();
+    });
+    currencyCombo.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeCombo();
+        currencyTrigger.focus();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
